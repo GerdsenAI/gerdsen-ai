@@ -14,12 +14,13 @@ Security-minded review of the public static site at https://gerdsen.ai/, related
 No response-level security headers observed:
 - Missing: Content-Security-Policy (header), Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
 
-Meta CSP is present in `index.html` (defense-in-depth):
+Meta CSP is present in `index.html` (defense-in-depth). The preferred response-header policy (including frame-ancestors, which browsers ignore in a meta policy and is response-header-only) is:
+
 ```
-default-src 'self'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io; base-uri 'self'; form-action 'self' https://formspree.io;
+default-src 'self'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io; base-uri 'self'; form-action 'self' https://formspree.io; frame-ancestors 'none';
 ```
 
-**Recommendation**: Configure the same (or stronger) headers at the Cloudflare zone for gerdsen.ai. Prefer HSTS with preload once stable.
+**Recommendation**: Configure the same (or stronger) headers at the Cloudflare zone for gerdsen.ai. Prefer HSTS with preload once stable. The meta tag is useful defense-in-depth but frame-ancestors requires a response header.
 
 ## Dependabot / Security Alerts (GerdsenAI/gerdsen-ai)
 
@@ -56,7 +57,7 @@ No open code scanning alerts. No open secret scanning alerts.
 
 ## Recommendations
 
-1. Add response security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy, X-Frame-Options / frame-ancestors) on the Cloudflare zone for gerdsen.ai.
+1. Add response security headers (CSP matching or stronger than the meta + frame-ancestors 'none', HSTS, X-Content-Type-Options, Referrer-Policy, X-Frame-Options / frame-ancestors) on the Cloudflare zone for gerdsen.ai.
 2. Update or close Dependabot PR #12 in favor of a bump that resolves all four alerts (qs >= 6.15.2, follow-redirects >= 1.16.0), or drop the http-server dependency.
 3. Populate or archive the empty portal repository and the LICENSE-only KeepAwake repository if they are no longer needed.
 4. Consider a public status page if operational transparency is desired.
