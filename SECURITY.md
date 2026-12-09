@@ -1,66 +1,66 @@
-# Security Review — gerdsen.ai
+# Security Policy
 
-**Date:** 2026-12-08  
-**Scope:** Public static site (GitHub Pages + Cloudflare), portal connection health, keep-awake, live status, Dependabot alerts. Full line-by-line review of index.html, assets/js/main.js, assets/css/main.css, and supporting files.
+## Supported Versions
 
-## Summary
+The live site at https://gerdsen.ai is a static GitHub Pages deployment. Security updates are applied via pull requests to the `main` branch.
 
-The production site is a pure static HTML/JS/CSS marketing page with a strict Content-Security-Policy meta tag. No high-severity issues found in application code. Remaining gaps are infrastructure (missing response security headers) and documentation/tests.
+## Reporting a Vulnerability
 
-## Live Status (2026-12-08)
+Please email info@gerdsen.ai with details. We aim to acknowledge within 48 hours.
 
-| Target | Result | Notes |
-|--------|--------|-------|
-| https://gerdsen.ai | HTTP/2 200 | Cloudflare + GitHub Pages/Varnish. Last-Modified matches post-#16 merge. |
-| https://www.gerdsen.ai | 301 → apex | Correct. |
-| https://portal.gerdsen.ai | HTTP/2 401 | Cloudflare Access (Bearer realm="OAuth", resource_metadata present). Edge healthy and protected. |
-| https://status.gerdsen.ai | DNS/connection failure | No public status page. |
-| https://keepawake.gerdsen.ai | DNS/connection failure | No public endpoint. |
-| https://grumman.ai | HTTP/2 200 | Strong response headers present (see below). |
+## Current Content Security Policy (meta tag)
 
-## Portal & Keep-Awake Repositories
-
-- `GerdsenAI/GerdsenAI-ShepherdMCP-Cloudflare-Portal`: empty repository (409 on tree).
-- `GerdsenAI/GerdsenAI_KeepAwake`: contains only `LICENSE`. No implementation.
-
-## Dependabot / Security Alerts
-
-Open Dependabot PR #12: bump `qs` 6.14.0 → 6.14.1 (dev dependency of local `http-server`). Production site has no Node runtime. Risk is low. Recommend merging #12 or removing the unused `http-server` dependency (prefer Python `http.server` for local preview).
-
-## Code Review Findings
-
-- No `eval`, `innerHTML` with untrusted input, `document.write`, or dynamic script injection.
-- Single inline bootstrap script is hashed in CSP (`sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk=`).
-- Contact form posts JSON to `https://formspree.io/f/xeozyrwa` (allowed by CSP `connect-src` / `form-action`).
-- External resources limited to Google Fonts (style/font) and Formspree.
-- CSP meta is present and restrictive (no `'unsafe-inline'`, no `'unsafe-eval'`).
-
-## Recommended Response Headers (Cloudflare)
-
-Meta CSP cannot set `frame-ancestors`. Browsers ignore it in a meta policy. The following response-header-only policy (plus other headers) should be configured on the Cloudflare zone for gerdsen.ai to match the grumman.ai posture:
+The site includes this CSP in `index.html` (defense-in-depth; prefer equivalent response headers on the hosting provider):
 
 ```
-default-src 'self'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io; base-uri 'self'; form-action 'self' https://formspree.io; frame-ancestors 'none'
+default-src 'self';
+script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk=';
+style-src 'self' https://fonts.googleapis.com;
+font-src 'self' https://fonts.gstatic.com;
+img-src 'self' data:;
+connect-src 'self' https://formspree.io;
+base-uri 'self';
+form-action 'self' https://formspree.io;
 ```
 
-Additional recommended headers (observed on grumman.ai):
+**Note**: `frame-ancestors 'none'` is recommended as a response header only (browsers ignore it in a meta policy). Additional recommended headers for Cloudflare / GitHub Pages:
 
-- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
 - `X-Content-Type-Options: nosniff`
-- `Referrer-Policy: no-referrer` (or `strict-origin-when-cross-origin`)
-- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`
-- `Cross-Origin-Opener-Policy: same-origin`
-- `Cross-Origin-Resource-Policy: same-origin`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 
-`access-control-allow-origin: *` is currently emitted by GitHub Pages; consider restricting if not required.
+## 2026-12-08 Security Review Findings
 
-## Tests
+### Dependabot Alerts (open, all devDependencies via `http-server`)
+- qs medium (CVE-2026-8723 / GHSA-q8mj-m7cp-5q26): stringify crash on null in comma arrays. Patch: >=6.15.2
+- follow-redirects medium (CVE-2026-40895 / GHSA-r4q5-vmmm-2653): custom auth header leak on cross-domain redirect. Patch: >=1.16.0
+- qs low (CVE-2026-2391 / GHSA-w7fw-mjwx-w883): arrayLimit bypass in comma parsing. Patch: >=6.14.2
+- qs medium (CVE-2025-15284 / GHSA-6rw7-vpxm-498p): arrayLimit bypass in bracket notation. Partially addressed by open PR #12 (to 6.14.1); full patch >=6.14.1 or later.
 
-Local CSP regressions (`tests/test_csp.py`) validate the meta policy, script hash, form destination, and that this document contains the response-header policy (including `frame-ancestors 'none'`) plus the notes that frame-ancestors is response-header-only and browsers ignore it in a meta policy.
+**Production risk**: Low (static site, no Node in deploy path). Still close for hygiene.
+
+### Live Site Status
+- https://gerdsen.ai returns HTTP 200.
+- No CSP, HSTS, X-Frame-Options, or Referrer-Policy response headers observed (Cloudflare in front).
+- Meta CSP is present in source.
+
+### Related Repositories
+- `GerdsenAI-ShepherdMCP-Cloudflare-Portal`: empty repository.
+- `GerdsenAI_KeepAwake`: contains only LICENSE.
+- No portal connection health, keep-awake, or live status features implemented on the site.
+- GrummanAI-Orin-Camera-Lab and related Grumman AI repositories: Dependabot / code scanning / secret scanning disabled or not accessible with current token.
+
+### Code Review Summary
+- Strict CSP with hashed inline bootstrap script; no `unsafe-inline` or `unsafe-eval`.
+- Contact form posts JSON to Formspree over HTTPS; no client-side secrets.
+- Self-hosted assets (images, videos, CSS, JS).
+- No obvious XSS vectors, eval, or dynamic untrusted content in reviewed files (`index.html`, `assets/js/main.js`, CSS).
 
 ## Recommendations
+1. Merge Dependabot PR #12 and bump remaining vulnerable packages.
+2. Configure the above security headers on the Cloudflare zone for gerdsen.ai.
+3. Keep SECURITY.md in sync with the meta CSP and tests (`tests/test_csp.py`).
+4. Consider removing the `http-server` devDependency if not required for local preview (Python `http.server` or similar can suffice).
 
-1. Configure the Cloudflare response headers listed above.
-2. Merge Dependabot PR #12 (or drop the dev dependency).
-3. Keep SECURITY.md current so the CSP tests remain green.
-4. If portal / keep-awake / status endpoints are intended, populate the empty repositories and configure DNS + Access as appropriate. Otherwise archive them.
+This is a security-minded static marketing site. No critical vulnerabilities identified in the reviewed code.
