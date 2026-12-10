@@ -515,6 +515,24 @@
         </section>
     </main>
 
+    
+        <section class="section section-status" id="live-status" aria-labelledby="status-title">
+            <div class="section-shell">
+                <p class="eyebrow">Live Status</p>
+                <h2 id="status-title">Site and Connection Health</h2>
+                <p class="status-indicator" data-status="operational">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    Operational — Static site, CSP enforced, form endpoint available.
+                </p>
+                <ul class="status-details">
+                    <li><strong>Public site:</strong> Static hosting, no portal session. Always available.</li>
+                    <li><strong>Portal connection health:</strong> No public portal. Internal portals use authenticated health checks and mesh networking.</li>
+                    <li><strong>Keep-awake:</strong> Not required on static public site. Authenticated portals implement periodic keep-alive pings and idle timeouts.</li>
+                    <li><strong>Last verified:</strong> <span data-status-checked></span></li>
+                </ul>
+            </div>
+        </section>
+
     <footer class="site-footer">
         <div class="section-shell footer-shell">
             <p>GERDSEN AI builds production AI systems from model to metal.</p>

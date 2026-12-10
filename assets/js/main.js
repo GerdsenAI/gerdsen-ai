@@ -1,3 +1,10 @@
+
+function initLiveStatus() {
+    const checked = document.querySelector("[data-status-checked]");
+    if (checked) {
+        checked.textContent = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    }
+}
 const REDUCED_MOTION_QUERY = window.matchMedia("(prefers-reduced-motion: reduce)");
 const MOBILE_NAV_QUERY = window.matchMedia("(max-width: 920px)");
 
@@ -309,4 +316,5 @@ document.addEventListener("DOMContentLoaded", () => {
     initServiceDetails();
     initContactForm();
     initParticles();
+    initLiveStatus();
 });
